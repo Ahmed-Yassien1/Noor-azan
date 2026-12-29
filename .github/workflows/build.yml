@@ -1,1 +1,24 @@
+name: build-apk
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable }
+      - run: unzip -o noor_flutter.zip
+      - name: Build
+        working-directory: noor
+        run: |
+          flutter create --platforms=android --project-name noor .
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/><uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/><application|' android/app/src/main/AndroidManifest.xml
+          flutter pub get
+          flutter build apk --release --dart-define=RADIO_URL=${{ vars.RADIO_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noor-apk
+          path: noor/build/app/outputs/flutter-apk/app-release.apk
 
